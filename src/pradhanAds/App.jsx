@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
 import { Link } from "react-router-dom";
-import { ADMIN_EMAILS, auth } from "./firebase";
+import { auth, db } from "./firebase";
 import { loadAll } from "./data";
 import { isoDay } from "./utils";
 import Overview from "./tabs/Overview";
@@ -65,7 +66,33 @@ function Dashboard({ user }) {
 
 export default function App() {
   const [user, setUser] = useState(undefined);
+  const [isAdmin, setIsAdmin] = useState(null);
+  const [accessError, setAccessError] = useState("");
   useEffect(() => onAuthStateChanged(auth, (u) => setUser(u || null)), []);
+
+  useEffect(() => {
+    let active = true;
+    setAccessError("");
+    if (!user) {
+      setIsAdmin(false);
+      return () => { active = false; };
+    }
+
+    setIsAdmin(null);
+    getDoc(doc(db, "users", user.uid))
+      .then((userDoc) => {
+        if (active) setIsAdmin(userDoc.exists() && userDoc.data().is_admin === true);
+      })
+      .catch((error) => {
+        if (active) {
+          setAccessError(error.message);
+          setIsAdmin(false);
+        }
+      });
+
+    return () => { active = false; };
+  }, [user]);
+
   if (user === undefined) return <p style={{ padding: 20 }}>Loading...</p>;
   if (!user) {
     return (
@@ -77,7 +104,17 @@ export default function App() {
       </div>
     );
   }
-  const isAdmin = ADMIN_EMAILS.includes((user.email || "").toLowerCase());
+  if (isAdmin === null && !accessError) {
+    return <p style={{ padding: 20 }}>Checking admin access...</p>;
+  }
+  if (accessError) {
+    return (
+      <div className="wrap">
+        <h1>Pradhaan Admin Dashboard</h1>
+        <p className="err">Unable to verify admin access: {accessError}</p>
+      </div>
+    );
+  }
   if (!isAdmin) {
     return (
       <div className="wrap">
