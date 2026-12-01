@@ -1,56 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { GoogleAuthProvider, RecaptchaVerifier, onAuthStateChanged, signInWithEmailAndPassword, signInWithPhoneNumber, signInWithPopup, signOut } from "firebase/auth";
+import { onAuthStateChanged } from "firebase/auth";
+import { Link } from "react-router-dom";
 import { ADMIN_EMAILS, auth } from "./firebase";
 import { loadAll } from "./data";
 import { isoDay } from "./utils";
 import Overview from "./tabs/Overview";
 import Transactions from "./tabs/Transactions";
 import AdCreation from "./tabs/AdCreation";
-import PradhanPortal from "./PradhanPortal";
 import Locations from "./tabs/Locations";
 import Accounts from "./tabs/Accounts";
 import Payouts from "./tabs/Payouts";
 import Company from "./tabs/Company";
-
-function Login() {
-  const [email, setEmail] = useState("");
-  const [pass, setPass] = useState("");
-  const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
-  const [confirm, setConfirm] = useState(null);
-  const [err, setErr] = useState("");
-  const run = (fn) => async (e) => { e?.preventDefault(); setErr(""); try { await fn(); } catch (ex) { setErr(ex.message); } };
-  const sendOtp = run(async () => {
-    if (!window.rv) window.rv = new RecaptchaVerifier(auth, "recaptcha-box", { size: "invisible" });
-    const n = phone.trim().startsWith("+") ? phone.trim() : "+91" + phone.replace(/\D/g, "");
-    try { setConfirm(await signInWithPhoneNumber(auth, n, window.rv)); } catch (ex) { window.rv?.clear(); window.rv = null; throw ex; }
-  });
-  return (
-    <div className="login">
-      <div className="card">
-        <h2>Pradhaan Admin Login</h2>
-        <form onSubmit={run(() => signInWithEmailAndPassword(auth, email, pass))} className="form">
-          <b>Admin (email)</b>
-          <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <input placeholder="Password" type="password" value={pass} onChange={(e) => setPass(e.target.value)} />
-          <button type="submit">Login</button>
-        </form>
-        <hr />
-        <div className="form">
-          <b>Pradhaan</b>
-          <button className="ghost" onClick={run(() => signInWithPopup(auth, new GoogleAuthProvider()))}>Continue with Google</button>
-          {!confirm ? (<>
-            <input placeholder="Mobile number (+91...)" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <button className="ghost" onClick={sendOtp}>Send OTP</button></>) : (<>
-            <input placeholder="OTP" value={otp} onChange={(e) => setOtp(e.target.value)} />
-            <button onClick={run(() => confirm.confirm(otp))}>Verify OTP</button></>)}
-        </div>
-        <div id="recaptcha-box"></div>
-        {err && <p className="err">{err}</p>}
-      </div>
-    </div>
-  );
-}
 
 const TABS = [
   ["overview", "Fund Overview"], ["ads", "Ad Creation"], ["locations", "Location-wise Fund"], ["accounts", "Pradhaan Accounts"],
@@ -79,8 +39,7 @@ function Dashboard({ user }) {
       <header>
         <h1>Pradhaan Admin Dashboard</h1>
         <div><span className="muted">{user.email}</span>{" "}
-          <button className="ghost" onClick={reload}>Refresh</button>{" "}
-          <button className="ghost" onClick={() => signOut(auth)}>Logout</button></div>
+          <button className="ghost" onClick={reload}>Refresh</button></div>
       </header>
       <div className="tabs">
         {TABS.map(([k, label]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{label}</button>)}
@@ -108,7 +67,24 @@ export default function App() {
   const [user, setUser] = useState(undefined);
   useEffect(() => onAuthStateChanged(auth, (u) => setUser(u || null)), []);
   if (user === undefined) return <p style={{ padding: 20 }}>Loading...</p>;
-  if (!user) return <Login />;
+  if (!user) {
+    return (
+      <div className="wrap">
+        <h1>Pradhaan Admin Dashboard</h1>
+        <p className="err">
+          Admin session not found. <Link to="/login">Sign in to the admin panel</Link> to load dashboard data.
+        </p>
+      </div>
+    );
+  }
   const isAdmin = ADMIN_EMAILS.includes((user.email || "").toLowerCase());
-  return isAdmin ? <Dashboard user={user} /> : <PradhanPortal user={user} />;
+  if (!isAdmin) {
+    return (
+      <div className="wrap">
+        <h1>Pradhaan Admin Dashboard</h1>
+        <p className="err">This account is not authorized to view admin data.</p>
+      </div>
+    );
+  }
+  return <Dashboard user={user} />;
 }
