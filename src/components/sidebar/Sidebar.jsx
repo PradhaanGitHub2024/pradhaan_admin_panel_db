@@ -7,6 +7,7 @@ import {
   FaArrowLeft,
   FaAddressBook,
   FaPoll,
+  FaBullhorn,
 } from "react-icons/fa"; // Import arrow icons from react-icons
 import { MdAnalytics, MdInventory, MdOutlineSettings } from "react-icons/md";
 import { MdOutlinePayments } from "react-icons/md";
@@ -233,6 +234,22 @@ const Sidebar = () => {
               <FaListAlt className="w-auto h-6 " />
             </div>
             {isExpanded ? <p className="">Ads List</p> : ""}
+          </div>
+
+          <div
+            onClick={() => navigate("/pradhan-ads")}
+            className={`flex gap-1 ${
+              location?.pathname === "/pradhan-ads"
+                ? "bg-gray-100 text-primary-blue"
+                : "bg-primary-blue text-white"
+            } items-center justify-start w-full hover:bg-white hover:text-primary-blue ${
+              isExpanded ? "text-primary-blue" : "text-primary-blue"
+            } `}
+          >
+            <div className="p-2">
+              <FaBullhorn className="w-auto h-6 " />
+            </div>
+            {isExpanded ? <p className="">Pradhan Ads</p> : ""}
           </div>
 
           <div

@@ -1,0 +1,33 @@
+.pradhan-ads-app { --red:#a64042; --bg:#f3f4f6; min-height:100vh; font-family:system-ui,Arial,sans-serif; background:var(--bg); color:#111; }
+.pradhan-ads-app * { box-sizing:border-box; }
+.pradhan-ads-app .wrap { max-width:1200px; margin:0 auto; padding:16px; }
+.pradhan-ads-app header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.pradhan-ads-app h1 { margin:0; color:var(--red); }
+.pradhan-ads-app .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:12px; }
+.pradhan-ads-app .card { background:#fff; border:1px solid #ddd; border-radius:10px; padding:16px; margin-bottom:12px; }
+.pradhan-ads-app .cards .card { margin-bottom:0; }
+.pradhan-ads-app .card h2 { margin:6px 0 0; }
+.pradhan-ads-app .muted { color:#777; font-size:13px; }
+.pradhan-ads-app .filters { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
+.pradhan-ads-app input { padding:8px 10px; border:1px solid #ccc; border-radius:6px; font-size:14px; }
+.pradhan-ads-app button { background:var(--red); color:#fff; border:0; padding:9px 16px; border-radius:6px; cursor:pointer; font-size:14px; }
+.pradhan-ads-app button.ghost { background:#fff; color:var(--red); border:1px solid var(--red); }
+.pradhan-ads-app button:disabled { opacity:.6; }
+.pradhan-ads-app .scroll { overflow-x:auto; }
+.pradhan-ads-app table { width:100%; border-collapse:collapse; font-size:14px; }
+.pradhan-ads-app th,.pradhan-ads-app td { text-align:left; padding:9px 8px; border-bottom:1px solid #eee; white-space:nowrap; }
+.pradhan-ads-app th { background:#fafafa; }
+.pradhan-ads-app .r { text-align:right; }
+.pradhan-ads-app .err { color:#c00; font-size:13px; }
+.pradhan-ads-app .login { min-height:100vh; display:grid; place-items:center; }
+.pradhan-ads-app .login .card { width:340px; display:flex; flex-direction:column; gap:10px; }
+.pradhan-ads-app .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.pradhan-ads-app .tabs button { background:#fff; color:var(--red); border:1px solid var(--red); }
+.pradhan-ads-app .tabs button.on { background:var(--red); color:#fff; }
+.pradhan-ads-app tr.click { cursor:pointer; }
+.pradhan-ads-app tr.click:hover { background:#faf3f3; }
+.pradhan-ads-app .form { display:flex; flex-direction:column; gap:10px; max-width:420px; }
+.pradhan-ads-app .form label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:#555; }
+.pradhan-ads-app select { padding:8px 10px; border:1px solid #ccc; border-radius:6px; font-size:14px; }
+.pradhan-ads-app h3,.pradhan-ads-app h4 { margin:8px 0; }
+.pradhan-ads-app hr { border:0; border-top:1px solid #eee; margin:14px 0; }

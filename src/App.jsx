@@ -24,6 +24,7 @@ import Donations from "./pages/Donations";
 import AddProoters from "./pages/AddProoters";
 import ListPromoters from "./pages/ListPromoters";
 import Payout from "./pages/Payout";
+import PradhanAds from "./pages/PradhanAds";
 
 function App() {
   const router = createBrowserRouter([
@@ -54,6 +55,10 @@ function App() {
     {
       path: "/ads",
       element: <TotalAds />,
+    },
+    {
+      path: "/pradhan-ads",
+      element: <PradhanAds />,
     },
     {
       path: "/login",
