@@ -28,7 +28,7 @@ const areaChartOptions = {
   }
 };
 
-// ==============================|| INCOME AREA CHART ||============================== //
+//|| INCOME AREA CHART ||============================== //
 
 const IncomeAreaChart = ({ slot }) => {
   const theme = useTheme();

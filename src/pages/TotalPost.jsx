@@ -37,7 +37,7 @@ const TotalPost = () => {
   const [searchKeyword, setSearchKeyword] = useState("");
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedImage, setSelectedImage] = useState("");
-
+// Fetch posts data on component mount
   useEffect(() => {
     const fetchPosts = async () => {
       setLoading(true);
