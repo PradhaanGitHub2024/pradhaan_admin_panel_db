@@ -80,7 +80,7 @@ export async function loadAll() {
 
   const ids = new Set([
     ...history.map((r) => r.pradhanId), ...Object.values(scopePradhan), ...transactions.map((t) => t.uid),
-    ...ads.filter((x) => x.createdByAdmin).map((x) => x.uid),
+    ...ads.filter((x) => x.createdByAdmin || x.target > x.views).map((x) => x.uid),
   ]);
   const users = await fetchUsers(ids);
   const { contacts, note: contactsNote } = await fetchContacts(new Set([...Object.values(scopePradhan), ...history.map((r) => r.pradhanId)]));

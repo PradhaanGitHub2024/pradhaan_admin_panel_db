@@ -85,14 +85,17 @@ export default function AdCreation({ data, reload }) {
               <td>{a.createdByAdmin ? `Admin → ${data.users[a.uid]?.name || "admin"}` : "User"}</td>
               <td className="r">{a.views} / {a.target}</td><td className="r">{inr(a.proposed)}</td>
               <td>{isActive(a) ? "Active" : "Completed"}</td>
-              <td className="r">{a.createdByAdmin && (<>
-                <button className="ghost" onClick={() => setEdit({ id: a.id, title: a.title, description: a.description, actionUrl: a.actionUrl, target: a.target, amount: a.proposed })}>Edit</button>{" "}
-                {isActive(a) && <button className="ghost" onClick={() => act(() => stopAd(a), "Do you want to stop this ad?")}>Stop</button>}{" "}
-                <button className="ghost" onClick={() => act(() => removeAd(a.id), "Delete this ad? This cannot be undone.")}>Delete</button></>)}</td>
+              <td className="r">
+                {a.createdByAdmin && <>
+                  <button className="ghost" onClick={() => setEdit({ id: a.id, title: a.title, description: a.description, actionUrl: a.actionUrl, target: a.target, amount: a.proposed })}>Edit</button>{" "}
+                  {isActive(a) && <button className="ghost" onClick={() => act(() => stopAd(a), "Do you want to stop this ad?")}>Stop</button>}{" "}
+                </>}
+                <button className="ghost" onClick={() => act(() => removeAd(a.id), "Delete this ad? This cannot be undone.")}>Delete</button>
+              </td>
             </tr>
           ))}</tbody>
         </table></div>
-        <p className="muted">Edit / Stop / Delete work only on ads created by the admin. User-paid ads are view-only.</p>
+        <p className="muted">Edit / Stop work only on ads created by the admin. Delete is available for all ads.</p>
       </div>
     </>
   );
