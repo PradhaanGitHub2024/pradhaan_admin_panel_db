@@ -126,8 +126,19 @@ export async function saveAdjustment({ pradhanId, amount, reason, date }) {
 // ---------- Ad Creation (Admin): same fields that the app AdModel reads ----------
 export const createAdDocumentId = () => doc(collection(db, "ads")).id;
 
+export async function createAdPaymentOrder(amount) {
+  const { data } = await httpsCallable(functions, "createOrder")({
+    amount: Number(amount),
+    note: "Admin-created ad",
+  });
+  if (!data?.orderId) {
+    throw new Error("Could not create a Razorpay payment order.");
+  }
+  return data.orderId;
+}
+
 export async function createAd({
-  adId, title, description, actionUrl, target, amount, scopeId, allocateTo, files, paymentId,
+  adId, title, description, actionUrl, target, amount, scopeId, files, paymentId,
 }) {
   const t = Math.trunc(Number(target));
   const a = Math.trunc(Number(amount));
@@ -145,7 +156,7 @@ export async function createAd({
   }
   const priority = a / t / 100;
   await setDoc(r0, {
-    id: r0.id, uid: allocateTo || auth.currentUser.uid, title, description,
+    id: r0.id, uid: auth.currentUser.uid, title, description,
     action_url: actionUrl || null, video_url: null, images,
     scope: scopeId === "1-India" ? ["India"] : ["India", scopeName(scopeId)],
     scope_suffix: scopeId, created_at: Timestamp.now(),

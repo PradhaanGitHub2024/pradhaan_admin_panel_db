@@ -59,7 +59,7 @@ function Dashboard({ user }) {
       {data && tab === "accounts" && <Accounts data={data} range={range} />}
       {data && tab === "payouts" && <Payouts data={data} reload={reload} />}
       {data && tab === "company" && <Company data={data} />}
-      {data && tab === "ads" && <AdCreation data={data} reload={reload} />}
+      {data && tab === "ads" && <AdCreation data={data} reload={reload} onBack={() => setTab("overview")} />}
       {data && tab === "runningAds" && <RunningAds data={data} reload={reload} />}
       {data && tab === "credits" && <Transactions data={data} range={range} />}
     </div>
