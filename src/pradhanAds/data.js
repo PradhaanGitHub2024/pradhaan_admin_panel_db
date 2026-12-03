@@ -124,26 +124,46 @@ export async function saveAdjustment({ pradhanId, amount, reason, date }) {
 }
 
 // ---------- Ad Creation (Admin): same fields that the app AdModel reads ----------
-export async function createAd({ title, description, actionUrl, target, amount, scopeId, allocateTo, files }) {
-  const r0 = doc(collection(db, "ads"));
+export const createAdDocumentId = () => doc(collection(db, "ads")).id;
+
+export async function createAd({
+  adId, title, description, actionUrl, target, amount, scopeId, allocateTo, files, paymentId,
+}) {
+  const t = Math.trunc(Number(target));
+  const a = Math.trunc(Number(amount));
+  if (!paymentId) throw new Error("A captured payment is required to create an ad.");
+  if (!Number.isFinite(t) || t <= 0 || t > 50) throw new Error("Target views must be between 1 and 50.");
+  if (!Number.isFinite(a) || a <= 0 || a > 100) throw new Error("Ad amount must be between ₹1 and ₹100.");
+  if (!adId) throw new Error("Ad ID is required.");
+
+  const r0 = doc(db, "ads", adId);
   const images = [];
   for (let i = 0; i < files.length; i++) {
     const r = ref(storage, `ads/${r0.id}-${i}`);
     await uploadBytes(r, files[i]);
     images.push(await getDownloadURL(r));
   }
-  const t = Math.round(Number(target));
-  const a = Math.round(Number(amount));
   const priority = a / t / 100;
   await setDoc(r0, {
     id: r0.id, uid: allocateTo || auth.currentUser.uid, title, description,
     action_url: actionUrl || null, video_url: null, images,
     scope: scopeId === "1-India" ? ["India"] : ["India", scopeName(scopeId)],
     scope_suffix: scopeId, created_at: Timestamp.now(),
-    target_views: t, proposed_amount: a, generated_views: 0, payment_id: "admin",
+    target_views: t, proposed_amount: a, generated_views: 0, payment_id: paymentId,
     priority, randomness: Math.random() + 0.1 + priority,
     created_by_admin: true, created_by: auth.currentUser?.email || "",
   });
+}
+
+export async function captureAdPayment(paymentId, amount) {
+  const { data } = await httpsCallable(functions, "capturePayment")({
+    payment_id: paymentId,
+    amount: Math.round(Number(amount) * 100),
+    purpose: "ad",
+  });
+  if (data?.captured !== true) {
+    throw new Error("Payment could not be verified. The ad was not created.");
+  }
 }
 export async function updateAd(id, { title, description, actionUrl, target, amount }) {
   const t = Math.round(Number(target));
