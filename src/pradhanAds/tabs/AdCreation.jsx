@@ -1,22 +1,9 @@
 import { useMemo, useState } from "react";
 import { isActive } from "../calc";
-import { captureAdPayment, createAd, createAdDocumentId, createAdPaymentOrder, removeAd, stopAd, updateAd } from "../data";
+import { createAd, createAdDocumentId, removeAd, stopAd, updateAd } from "../data";
 import { fmtDate, inr, scopeName } from "../utils";
-import { auth } from "../firebase";
 
 const EMPTY = { title: "", description: "", actionUrl: "", target: "", amount: "", scopeId: "", files: [] };
-const RAZORPAY_KEY_ID = import.meta.env.VITE_RAZORPAY_KEY_ID || "rzp_live_3HPV6HLj5SMWeS";
-
-function loadRazorpayCheckout() {
-  if (window.Razorpay) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = resolve;
-    script.onerror = () => reject(new Error("Could not load Razorpay checkout."));
-    document.body.appendChild(script);
-  });
-}
 
 export default function AdCreation({ data, reload, onBack }) {
   const scopes = useMemo(() => {
@@ -26,7 +13,6 @@ export default function AdCreation({ data, reload, onBack }) {
   }, [data]);
   const [f, setF] = useState(EMPTY);
   const [edit, setEdit] = useState(null);
-  const [pendingPayment, setPendingPayment] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
@@ -43,74 +29,24 @@ export default function AdCreation({ data, reload, onBack }) {
     if (!Number.isFinite(amount) || amount <= 0 || amount > 100) return setErr("Ad amount must be between ₹1 and ₹100");
     if (!f.scopeId) return setErr("Select a location");
     setBusy(true);
-    let paymentReceived = Boolean(pendingPayment);
     let adCreated = false;
     try {
-      if (!RAZORPAY_KEY_ID) throw new Error("Razorpay is not configured.");
-      const adId = pendingPayment?.adId || createAdDocumentId();
-      let paymentId = pendingPayment?.paymentId;
-      if (!paymentId) {
-        await loadRazorpayCheckout();
-        const orderId = await createAdPaymentOrder(amount);
-        const payment = await new Promise((resolve, reject) => {
-          const checkout = new window.Razorpay({
-            key: RAZORPAY_KEY_ID,
-            order_id: orderId,
-            amount: amount * 100,
-            currency: "INR",
-            name: "Chunaw",
-            description: `Ad promotion: ${f.title.trim()}`,
-            prefill: { email: auth.currentUser?.email || "" },
-            config: {
-              display: {
-                blocks: {
-                  upi: {
-                    name: "Pay via UPI",
-                    instruments: [{ method: "upi" }],
-                  },
-                },
-                sequence: ["block.upi"],
-                preferences: { show_default_blocks: true },
-              },
-            },
-            handler: resolve,
-            modal: {
-              escape: true,
-              backdropclose: true,
-              confirm_close: true,
-              ondismiss: () => reject(new Error("Payment cancelled.")),
-            },
-          });
-          checkout.on("payment.failed", (response) => {
-            reject(new Error(response.error?.description || "Payment failed."));
-          });
-          checkout.open();
-        });
-        paymentId = payment.razorpay_payment_id;
-        paymentReceived = true;
-        setPendingPayment({ adId, paymentId, orderId, amount, target });
-      }
-      await captureAdPayment(paymentId, amount);
       await createAd({
         ...f,
-        adId,
+        adId: createAdDocumentId(),
         title: f.title.trim(),
         description: f.description.trim(),
         target,
         amount,
-        paymentId,
       });
       adCreated = true;
       setF(EMPTY);
-      setPendingPayment(null);
-      setOk("Payment successful. Ad created.");
+      setOk("Ad created successfully.");
       await reload();
     } catch (e) {
       setErr(adCreated
         ? `Ad was created, but the dashboard could not refresh: ${e.message}`
-        : paymentReceived
-          ? `Payment was received, but the ad could not be completed: ${e.message} Retry to finish without paying again.`
-          : e.message);
+        : e.message);
     } finally {
       setBusy(false);
     }
@@ -134,19 +70,18 @@ export default function AdCreation({ data, reload, onBack }) {
       <div className="card form">
         <div className="ad-creation-header">
           <h3>Create Ad (Admin)</h3>
-          <button className="ghost" onClick={onBack} disabled={busy || !!pendingPayment}>Back</button>
+          <button className="ghost" onClick={onBack} disabled={busy}>Back</button>
         </div>
-        {pendingPayment && <p className="muted">Finish retrying this paid ad before leaving, so its payment reference is not lost.</p>}
-        <label>Title<input value={f.title} disabled={busy || !!pendingPayment} onChange={set("title")} /></label>
-        <label>Description<input value={f.description} disabled={busy || !!pendingPayment} onChange={set("description")} /></label>
-        <label>Action URL (optional)<input value={f.actionUrl} disabled={busy || !!pendingPayment} onChange={set("actionUrl")} /></label>
-        <label>Target views (1–50)<input type="number" min="1" max="50" step="1" value={f.target} disabled={busy || !!pendingPayment} onChange={set("target")} /></label>
-        <label>Budget / Proposed amount (₹1–₹100)<input type="number" min="1" max="100" step="1" value={f.amount} disabled={busy || !!pendingPayment} onChange={set("amount")} /></label>
-        <label>Location<select value={f.scopeId} disabled={busy || !!pendingPayment} onChange={pickScope}>
+        <label>Title<input value={f.title} disabled={busy} onChange={set("title")} /></label>
+        <label>Description<input value={f.description} disabled={busy} onChange={set("description")} /></label>
+        <label>Action URL (optional)<input value={f.actionUrl} disabled={busy} onChange={set("actionUrl")} /></label>
+        <label>Target views (1–50)<input type="number" min="1" max="50" step="1" value={f.target} disabled={busy} onChange={set("target")} /></label>
+        <label>Budget / Proposed amount (₹1–₹100)<input type="number" min="1" max="100" step="1" value={f.amount} disabled={busy} onChange={set("amount")} /></label>
+        <label>Location<select value={f.scopeId} disabled={busy} onChange={pickScope}>
           <option value="">-- Select --</option>{scopes.map((s) => <option key={s} value={s}>{scopeName(s)}</option>)}</select></label>
-        <label>Images (optional)<input type="file" accept="image/*" multiple disabled={busy || !!pendingPayment} onChange={set("files")} /></label>
+        <label>Images (optional)<input type="file" accept="image/*" multiple disabled={busy} onChange={set("files")} /></label>
         {err && <p className="err">{err}</p>}{ok && <p className="muted">{ok}</p>}
-        <div className="filters"><button onClick={submit} disabled={busy}>{busy ? "Processing payment..." : pendingPayment ? "Retry Ad Creation" : "Pay & Create Ad"}</button></div>
+        <div className="filters"><button onClick={submit} disabled={busy}>{busy ? "Creating ad..." : "Create Ad"}</button></div>
       </div>
 
       {edit && (

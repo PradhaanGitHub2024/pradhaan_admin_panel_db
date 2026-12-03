@@ -44,7 +44,10 @@ async function fetchContacts(ids) {
     await Promise.all(list.map(async (id) => {
       try { const c = await getDoc(doc(db, "contacts", id)); if (c.exists()) contacts[id] = { email: c.data().email || "", phone: c.data().phone || "" }; } catch { /* ignore */ }
     }));
-    return { contacts, note: "Email/phone may be incomplete: the getPradhanContacts function is not deployed (" + (e.code || e.message) + ")" };
+    return {
+      contacts,
+      note: `Could not load email/phone from Firebase Authentication (${e.code || "unknown error"}); using contacts records where available.`,
+    };
   }
 }
 
@@ -126,23 +129,11 @@ export async function saveAdjustment({ pradhanId, amount, reason, date }) {
 // ---------- Ad Creation (Admin): same fields that the app AdModel reads ----------
 export const createAdDocumentId = () => doc(collection(db, "ads")).id;
 
-export async function createAdPaymentOrder(amount) {
-  const { data } = await httpsCallable(functions, "createOrder")({
-    amount: Number(amount),
-    note: "Admin-created ad",
-  });
-  if (!data?.orderId) {
-    throw new Error("Could not create a Razorpay payment order.");
-  }
-  return data.orderId;
-}
-
 export async function createAd({
-  adId, title, description, actionUrl, target, amount, scopeId, files, paymentId,
+  adId, title, description, actionUrl, target, amount, scopeId, files,
 }) {
   const t = Math.trunc(Number(target));
   const a = Math.trunc(Number(amount));
-  if (!paymentId) throw new Error("A captured payment is required to create an ad.");
   if (!Number.isFinite(t) || t <= 0 || t > 50) throw new Error("Target views must be between 1 and 50.");
   if (!Number.isFinite(a) || a <= 0 || a > 100) throw new Error("Ad amount must be between ₹1 and ₹100.");
   if (!adId) throw new Error("Ad ID is required.");
@@ -160,22 +151,12 @@ export async function createAd({
     action_url: actionUrl || null, video_url: null, images,
     scope: scopeId === "1-India" ? ["India"] : ["India", scopeName(scopeId)],
     scope_suffix: scopeId, created_at: Timestamp.now(),
-    target_views: t, proposed_amount: a, generated_views: 0, payment_id: paymentId,
+    target_views: t, proposed_amount: a, generated_views: 0, payment_id: "admin",
     priority, randomness: Math.random() + 0.1 + priority,
     created_by_admin: true, created_by: auth.currentUser?.email || "",
   });
 }
 
-export async function captureAdPayment(paymentId, amount) {
-  const { data } = await httpsCallable(functions, "capturePayment")({
-    payment_id: paymentId,
-    amount: Math.round(Number(amount) * 100),
-    purpose: "ad",
-  });
-  if (data?.captured !== true) {
-    throw new Error("Payment could not be verified. The ad was not created.");
-  }
-}
 export async function updateAd(id, { title, description, actionUrl, target, amount }) {
   const t = Math.round(Number(target));
   const a = Math.round(Number(amount));
