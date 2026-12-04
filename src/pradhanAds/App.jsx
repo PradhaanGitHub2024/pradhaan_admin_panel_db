@@ -8,14 +8,13 @@ import { isoDay } from "./utils";
 import Overview from "./tabs/Overview";
 import Transactions from "./tabs/Transactions";
 import AdCreation from "./tabs/AdCreation";
-import RunningAds from "./tabs/RunningAds";
 import Locations from "./tabs/Locations";
 import Accounts from "./tabs/Accounts";
 import Payouts from "./tabs/Payouts";
 import Company from "./tabs/Company";
 
 const TABS = [
-  ["overview", "Fund Overview"], ["ads", "Ad Creation"], ["runningAds", "Running Ads"], ["locations", "Location-wise Fund"], ["accounts", "Pradhaan Accounts"],
+  ["overview", "Fund Overview"], ["ads", "Ad Creation"], ["locations", "Location-wise Fund"], ["accounts", "Pradhaan Accounts"],
   ["payouts", "Payout Management"], ["company", "Company Summary"], ["credits", "Daily Transaction"],
 ];
 
@@ -60,7 +59,6 @@ function Dashboard({ user }) {
       {data && tab === "payouts" && <Payouts data={data} reload={reload} />}
       {data && tab === "company" && <Company data={data} />}
       {data && tab === "ads" && <AdCreation data={data} reload={reload} onBack={() => setTab("overview")} />}
-      {data && tab === "runningAds" && <RunningAds data={data} reload={reload} />}
       {data && tab === "credits" && <Transactions data={data} range={range} />}
     </div>
   );
